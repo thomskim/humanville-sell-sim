@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>휴먼빌 일산 클래스원 매도 의사결정 시뮬레이터</title>
+<meta name="description" content="휴먼빌 일산 클래스원 분양권 전매 정산, 경쟁 매물·실거래 비교, 주변 11개 단지 시세 및 안전 특약·문자 생성기" />
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --navy: #1b3b5f;
+    --navy-soft: #eef3f9;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --text: #111827;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --ok: #059669;
+    --ok-bg: #ecfdf5;
+    --warn: #d97706;
+    --warn-bg: #fffbeb;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --radius: 14px;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100dvh; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+    background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.45;
+  }
+  .app {
+    display: flex; flex-direction: column; height: 100dvh;
+    max-width: 540px; margin: 0 auto; background: var(--bg);
+    box-shadow: 0 0 28px rgba(15, 23, 42, 0.08);
+  }
+  header {
+    background: var(--navy); color: #fff; padding: 12px 16px 10px;
+    flex-shrink: 0;
+  }
+  .hdr-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .hdr-title { font-size: 16px; font-weight: 800; letter-spacing: -0.3px; }
+  .hdr-badge {
+    font-size: 11px; background: rgba(255,255,255,0.16); padding: 3px 8px;
+    border-radius: 999px; white-space: nowrap;
+  }
+  .hdr-sub { font-size: 11.5px; color: rgba(255,255,255,0.8); margin-top: 3px; }
+
+  .summary-strip {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: #142d49; padding: 8px 12px; flex-shrink: 0;
+  }
+  .strip-item {
+    background: rgba(255,255,255,0.08); border-radius: 9px; padding: 6px 8px; text-align: center;
+  }
+  .strip-lbl { font-size: 10.5px; color: rgba(255,255,255,0.75); }
+  .strip-val { font-size: 13.5px; font-weight: 800; color: #fff; margin-top: 1px; }
+  .strip-val.hl { color: #fde68a; }
+
+  main {
+    flex: 1; overflow-y: auto; padding: 12px 12px 20px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .card {
+    background: var(--card); border-radius: var(--radius); padding: 14px;
+    margin-bottom: 10px; box-shadow: var(--shadow); border: 1px solid var(--border);
+  }
+  .card-title {
+    font-size: 14px; font-weight: 800; color: var(--navy); margin: 0 0 10px;
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  }
+  .card-sub { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+
+  .pill-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    border: 1px solid var(--border); background: #fff; color: var(--text);
+    padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .pill.sm { padding: 4px 9px; font-size: 11.5px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .field { margin-bottom: 10px; }
+  .field:last-child { margin-bottom: 0; }
+  label { display: block; font-size: 11.5px; font-weight: 700; color: #374151; margin-bottom: 4px; }
+  input[type="number"], input[type="text"], select {
+    width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 9px;
+    font-size: 13.5px; background: #fff; color: var(--text); outline: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37,99,235,0.12); }
+
+  .slider-wrap { margin-top: 6px; }
+  .slider-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .price-big { font-size: 20px; font-weight: 900; color: var(--navy); }
+  .mapi-tag { font-size: 12.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+  .mapi-neg { background: var(--danger-bg); color: var(--danger); }
+  .mapi-pos { background: var(--ok-bg); color: var(--ok); }
+  input[type="range"] { width: 100%; accent-color: var(--navy); height: 6px; cursor: pointer; }
+  .slider-ticks { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+  .diag-box {
+    border-radius: 11px; padding: 11px 12px; border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+  }
+  .diag-box.ok { background: var(--ok-bg); border-left-color: var(--ok); }
+  .diag-box.warn { background: var(--warn-bg); border-left-color: var(--warn); }
+  .diag-box.danger { background: var(--danger-bg); border-left-color: var(--danger); }
+  .diag-head { font-size: 13.5px; font-weight: 800; margin-bottom: 4px; }
+  .diag-body { font-size: 12.5px; color: #374151; }
+
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.tbl th, table.tbl td { padding: 7px 6px; border-bottom: 1px solid var(--border); }
+  table.tbl th { text-align: left; color: var(--muted); font-weight: 700; font-size: 11.5px; background: #f9fafb; }
+  table.tbl td.num, table.tbl th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.tbl tr.hl-row td { background: #fffbeb; font-weight: 800; color: #92400e; }
+  table.tbl tr.tot-row td { background: var(--navy-soft); font-weight: 800; color: var(--navy); border-top: 1.5px solid var(--navy); }
+
+  .bar-row { margin-bottom: 8px; }
+  .bar-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+  .bar-track { height: 10px; background: #e5e7eb; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s; }
+
+  .comp-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 8px 6px; border-bottom: 1px solid var(--border); font-size: 12.5px;
+  }
+  .comp-row.my-marker {
+    background: #fef3c7; border: 1.5px solid #f59e0b; border-radius: 9px;
+    margin: 5px 0; padding: 8px 10px; font-weight: 800; color: #92400e;
+  }
+  .badge {
+    display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 6px;
+    border-radius: 5px; margin-right: 4px;
+  }
+  .b-84b { background: #dbeafe; color: #1d4ed8; }
+  .b-84a { background: #ede9fe; color: #6d28d9; }
+  .b-cat { background: #f3f4f6; color: #374151; }
+
+  .cpx-card {
+    border: 1px solid var(--border); border-radius: 11px; padding: 10px;
+    margin-bottom: 8px; background: #fff;
+  }
+  .cpx-card.base { border-color: var(--accent); background: #f8fbff; }
+  .cpx-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+  .cpx-name { font-size: 13.5px; font-weight: 800; color: var(--navy); }
+  .cpx-diff { font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+  .cpx-meta { font-size: 11.5px; color: var(--muted); margin: 3px 0 6px; }
+  .range-track {
+    position: relative; height: 10px; background: #e5e7eb; border-radius: 999px; margin: 10px 0 5px;
+  }
+  .range-bar {
+    position: absolute; top: 0; height: 100%; background: #93c5fd; border-radius: 999px;
+  }
+  .range-pin {
+    position: absolute; top: -4px; width: 4px; height: 18px; background: #dc2626;
+    border-radius: 2px; transform: translateX(-50%);
+  }
+  .range-lbls { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); }
+
+  .chk-item {
+    display: flex; align-items: flex-start; gap: 8px; padding: 7px 0;
+    border-bottom: 1px solid var(--border); cursor: pointer; font-size: 12.5px;
+  }
+  .chk-item:last-child { border-bottom: none; }
+  .chk-item input { margin-top: 2px; width: 16px; height: 16px; accent-color: var(--navy); flex-shrink: 0; }
+  .chk-item.done span { text-decoration: line-through; color: var(--muted); }
+
+  .copy-box {
+    background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px;
+    padding: 10px; font-size: 12px; white-space: pre-wrap; color: #1e293b;
+    margin-top: 8px; max-height: 220px; overflow-y: auto;
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    background: var(--navy); color: #fff; border: none; border-radius: 9px;
+    padding: 8px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .btn.sec { background: #e5e7eb; color: #1f2937; }
+  .btn.full { width: 100%; margin-top: 8px; }
+
+  nav.bottom-nav {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: #fff; border-top: 1px solid var(--border);
+    flex-shrink: 0; padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .nav-btn {
+    border: none; background: transparent; padding: 9px 4px 8px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .nav-btn .ico { font-size: 16px; line-height: 1; }
+  .nav-btn.active { color: var(--navy); border-top: 2.5px solid var(--navy); padding-top: 6.5px; }
+
+  .toast {
+    position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
+    background: rgba(17,24,39,0.92); color: #fff; padding: 8px 16px;
+    border-radius: 999px; font-size: 12.5px; font-weight: 700;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 99;
+  }
+  .toast.show { opacity: 1; }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="hdr-top">
+      <div class="hdr-title">휴먼빌 일산 클래스원 매도 시뮬레이터</div>
+      <span class="hdr-badge">2026.12 기준</span>
+    </div>
+    <div class="hdr-sub">전매 정산 · 경쟁 매물 · 주변 11개 단지 시세 · 안전 특약/문자</div>
+  </header>
+
+  <div class="summary-strip">
+    <div class="strip-item">
+      <div class="strip-lbl">희망 매도가 (마피)</div>
+      <div class="strip-val hl" id="topPrice">-</div>
+    </div>
+    <div class="strip-item">
+      <div class="strip-lbl">전매일 필요 현금</div>
+      <div class="strip-val" id="topCash">-</div>
+    </div>
+    <div class="strip-item">
+      <div class="strip-lbl">경쟁 매물 (동가 이하)</div>
+      <div class="strip-val" id="topComp">-</div>
+    </div>
+  </div>
+
+  <main>
+    <!-- TAB 1: 정산 및 진단 -->
+    <section id="tab-calc" class="tab-panel active">
+      <div class="card">
+        <div class="card-title">
+          <span>내 분양권 조건 입력</span>
+          <div class="pill-group">
+            <button class="pill sm active" onclick="applyPreset('84B', this)">84B 기본</button>
+            <button class="pill sm" onclick="applyPreset('84A', this)">84A 기본</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>타입</label>
+            <select id="inType" onchange="recalc()">
+              <option value="84B" selected>84B (114B㎡)</option>
+              <option value="84A">84A (114A㎡)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>동·층 표기 (문자 생성용)</label>
+            <input type="text" id="inUnit" value="예: 202동 고층" oninput="recalc()" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>분양가 (만원)</label>
+            <input type="number" id="inOrig" value="71900" step="100" oninput="recalc()" />
+          </div>
+          <div class="field">
+            <label>유상옵션 합계 (만원)</label>
+            <input type="number" id="inOpt" value="0" step="100" oninput="recalc()" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>기납부 계약금 비율</label>
+            <select id="inDpRate" onchange="recalc()">
+              <option value="0.05" selected>5% (계약금 5% 조건)</option>
+              <option value="0.10">10% (일반 계약금)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>희망 전매일</label>
+            <select id="inTransferDate" onchange="recalc()">
+              <option value="2027-01-06">2027-01-06 (1차 전매)</option>
+              <option value="2027-01-20" selected>2027-01-20 (2차 전매)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field slider-wrap">
+          <div class="slider-head">
+            <span class="price-big" id="lblSalePrice">6억 2,400만 원</span>
+            <span class="mapi-tag mapi-neg" id="lblMapi">마피 9,500만</span>
+          </div>
+          <input type="range" id="inSaleSlider" min="58000" max="75000" step="100" value="62400" oninput="syncPrice('slider')" />
+          <div class="slider-ticks"><span>5.8억</span><span>6.2억</span><span>6.6억</span><span>7.0억</span><span>7.5억</span></div>
+          <div class="grid-2" style="margin-top:8px;">
+            <input type="number" id="inSaleNum" value="62400" step="100" oninput="syncPrice('num')" />
+            <div class="pill-group" style="justify-content:flex-end; align-items:center;">
+              <button class="pill sm" onclick="setSalePrice(61900)">6.19억</button>
+              <button class="pill sm" onclick="setSalePrice(62400)">6.24억</button>
+              <button class="pill sm" onclick="setSalePrice(62900)">6.29억</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>중도금 대출 이자 조건</span>
+          <span class="card-sub">중도금 60% 실행 기준</span>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>이자 조건 및 정산 방식</label>
+            <select id="inIntMode" onchange="recalc()">
+              <option value="prorate" selected>이자후불제 · 일할 정산</option>
+              <option value="buyer">이자후불제 · 매수인 전액 승계</option>
+              <option value="free">중도금 무이자 (잔여 임의공급)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>예상 평균 금리 (연 %)</label>
+            <input type="number" id="inRate" value="4.0" step="0.1" min="0" max="10" oninput="recalc()" />
+          </div>
+        </div>
+        <div class="field">
+          <label>은행 계좌 확인 누적 이자 (선택 입력, 만원 · 11/17 기준)</label>
+          <input type="number" id="inActualInt" placeholder="비워두면 1~6차 표준 일정으로 자동 추정" step="10" oninput="recalc()" />
+          <div class="hint">은행 앱에서 11월 17일까지 누적 이자를 확인했다면 만원 단위로 입력하세요. 이후 경과일수만 추가 계산됩니다.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">매도 가능성 진단</div>
+        <div id="diagBox" class="diag-box">
+          <div class="diag-head" id="diagHead">-</div>
+          <div class="diag-body" id="diagBody">-</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>전매 당일 자금 정산표</span>
+          <span class="card-sub">중개보수 0.4% 상한(VAT 포함)</span>
+        </div>
+        <table class="tbl">
+          <thead>
+            <tr><th>정산 항목</th><th class="num">금액</th><th>비고</th></tr>
+          </thead>
+          <tbody id="settleTbody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">이자 합의 방식별 필요 현금 비교</div>
+        <div id="compareBars"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 경쟁 매물 및 실거래 -->
+    <section id="tab-comp" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>6억 3,900만 이하 경쟁 매물 (14건)</span>
+          <div class="pill-group">
+            <button class="pill sm active" onclick="setCompFilter('ALL', this)">전체</button>
+            <button class="pill sm" onclick="setCompFilter('84B', this)">84B</button>
+            <button class="pill sm" onclick="setCompFilter('84A', this)">84A</button>
+          </div>
+        </div>
+        <div id="compSummary" class="hint" style="margin-bottom:8px;"></div>
+        <div id="compList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>휴먼빌 최근 실거래가 추이</span>
+          <span class="card-sub">점선: 내 희망가</span>
+        </div>
+        <div id="txChartWrap" style="width:100%; overflow:hidden;"></div>
+        <table class="tbl" style="margin-top:8px;">
+          <thead>
+            <tr><th>계약일</th><th>타입·층</th><th>구분</th><th class="num">거래가</th></tr>
+          </thead>
+          <tbody id="txTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: 주변 11개 단지 시세 -->
+    <section id="tab-around" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>주변 11개 단지 84㎡ 비교</span>
+          <span class="card-sub">2026.12.16 기준</span>
+        </div>
+        <div class="field">
+          <input type="text" id="cpxSearch" placeholder="단지명 또는 초성 검색 (예: ㅎㅁㅂ, ㅁㅇㅍㄹ, ㅍㅅㅌ)" oninput="renderComplexes()" />
+        </div>
+        <div class="pill-group" style="margin-bottom:10px;">
+          <button class="pill sm active" onclick="setCpxCat('ALL', this)">전체(11)</button>
+          <button class="pill sm" onclick="setCpxCat('분양권', this)">분양권(4)</button>
+          <button class="pill sm" onclick="setCpxCat('입주아파트', this)">입주아파트(4)</button>
+          <button class="pill sm" onclick="setCpxCat('오피스텔', this)">오피스텔(3)</button>
+        </div>
+        <div class="hint" style="margin-bottom:8px;">가로 바 범위: 4.5억 ~ 9.0억 / 빨간 핀: 내 희망 매도가</div>
+        <div id="cpxList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 특약, 체크리스트, 문자 -->
+    <section id="tab-docs" class="tab-panel">
+      <div class="card">
+        <div class="card-title">2027년 1월 확정 전매일정 역산</div>
+        <table class="tbl">
+          <thead>
+            <tr><th>회차</th><th>시행사 전매일</th><th>계약·승계 마지노선</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>1차 전매</strong></td><td>2027-01-06 (수)</td><td>2026-12-26 ~ 12-29</td></tr>
+            <tr><td><strong>2차 전매</strong></td><td>2027-01-20 (수)</td><td>2027-01-09 ~ 01-13</td></tr>
+          </tbody>
+        </table>
+        <div class="hint">중도금 대출 승계 심사(통상 영업일 5~7일) 및 실거래 신고를 고려한 역산 일정입니다.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>전매 필수 체크리스트</span>
+          <button class="pill sm" onclick="resetChecks()">초기화</button>
+        </div>
+        <div id="checkList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">안전 특약 문구 생성 (자동 반영)</div>
+        <div class="pill-group">
+          <button class="pill sm active" onclick="setClause('loan', this)">대출승계 안전특약</button>
+          <button class="pill sm" onclick="setClause('interest', this)">후불이자 정산특약</button>
+          <button class="pill sm" onclick="setClause('payment', this)">마피차액 지급특약</button>
+        </div>
+        <div id="clauseBox" class="copy-box"></div>
+        <button class="btn full" onclick="copyText('clauseBox')">특약 문구 복사</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">중개소 발송용 문자 생성 (자동 반영)</div>
+        <div class="pill-group">
+          <button class="pill sm active" onclick="setSms('tier1', this)">1티어 광고요청</button>
+          <button class="pill sm" onclick="setSms('tier2', this)">2티어 공동중개</button>
+          <button class="pill sm" onclick="setSms('reply', this)">가계약·특약 회신</button>
+        </div>
+        <div id="smsBox" class="copy-box"></div>
+        <button class="btn full" onclick="copyText('smsBox')">문자 내용 복사</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('tab-calc', this)"><span class="ico">🧮</span><span>정산·진단</span></button>
+    <button class="nav-btn" onclick="switchTab('tab-comp', this)"><span class="ico">📊</span><span>경쟁·실거래</span></button>
+    <button class="nav-btn" onclick="switchTab('tab-around', this)"><span class="ico">🏘️</span><span>주변시세</span></button>
+    <button class="nav-btn" onclick="switchTab('tab-docs', this)"><span class="ico">📝</span><span>특약·문자</span></button>
+  </nav>
+</div>
+<div id="toast" class="toast">복사되었습니다</div>
+
+<script>
+const COMP_LISTINGS = [{"type": "84B", "dong": "204동", "floor": "저/28층", "tier": "저층", "price": 60900, "dir": "남향", "date": "26.12.08", "note": "84B 최저가"}, {"type": "84B", "dong": "201동", "floor": "고/30층", "tier": "고층", "price": 61900, "dir": "남동향", "date": "26.12.08", "note": "84B 고층 최저가"}, {"type": "84B", "dong": "204동", "floor": "고/28층", "tier": "고층", "price": 61900, "dir": "남향", "date": "26.12.03", "note": "조정가·빠른명의변경"}, {"type": "84B", "dong": "202동", "floor": "저/34층", "tier": "저층", "price": 62600, "dir": "남동향", "date": "26.11.19", "note": "202동 최저가"}, {"type": "84A", "dong": "203동", "floor": "중/34층", "tier": "중층", "price": 62900, "dir": "남향", "date": "26.11.27", "note": "84A 최저가"}, {"type": "84B", "dong": "204동", "floor": "7/28층", "tier": "저층", "price": 63000, "dir": "남서향", "date": "26.11.19", "note": "-"}, {"type": "84A", "dong": "201동", "floor": "2/30층", "tier": "저층", "price": 63000, "dir": "남동향", "date": "26.12.08", "note": "필로티 2층"}, {"type": "84A", "dong": "202동", "floor": "17/34층", "tier": "중층", "price": 63200, "dir": "남서향", "date": "26.12.05", "note": "-"}, {"type": "84A", "dong": "202동", "floor": "중/34층", "tier": "중층", "price": 63200, "dir": "남서향", "date": "26.11.19", "note": "남서전망"}, {"type": "84B", "dong": "203동", "floor": "11/34층", "tier": "중층", "price": 63300, "dir": "남동향", "date": "26.12.05", "note": "-"}, {"type": "84B", "dong": "204동", "floor": "7/28층", "tier": "저층", "price": 63600, "dir": "남서향", "date": "26.12.05", "note": "-"}, {"type": "84A", "dong": "201동", "floor": "고/30층", "tier": "고층", "price": 63900, "dir": "남동향", "date": "26.11.27", "note": "84A 고층"}, {"type": "84A", "dong": "202동", "floor": "29/34층", "tier": "고층", "price": 63900, "dir": "남동향", "date": "26.12.08", "note": "84A 초고층"}, {"type": "84A", "dong": "202동", "floor": "고/34층", "tier": "고층", "price": 63900, "dir": "남동향", "date": "26.12.04", "note": "에어컨풀·옵션풀"}];
+const RECENT_TX = [{"date": "2026-10-14", "type": "84B", "floor": "4층", "price": 60900, "deal": "중개거래"}, {"date": "2026-10-22", "type": "84B", "floor": "14층", "price": 62176, "deal": "중개거래"}, {"date": "2026-11-09", "type": "84B", "floor": "10층", "price": 63300, "deal": "중개거래"}, {"date": "2026-11-30", "type": "84A", "floor": "15층", "price": 72200, "deal": "직거래"}, {"date": "2026-12-01", "type": "84B", "floor": "24층", "price": 62510, "deal": "중개거래"}, {"date": "2026-12-04", "type": "84A", "floor": "20층", "price": 63900, "deal": "중개거래"}, {"date": "2026-12-05", "type": "84B", "floor": "11층", "price": 65300, "deal": "직거래"}, {"date": "2026-12-07", "type": "84B", "floor": "25층", "price": 61900, "deal": "중개거래"}, {"date": "2026-12-08", "type": "84A", "floor": "21층", "price": 64300, "deal": "중개거래"}];
+const COMPLEXES = [{"name": "휴먼빌 일산 클래스원", "type": "분양권 아파트 (기준)", "cat": "분양권", "loc": "식사동 1110", "units": 529, "moveIn": "2027.04", "listings": 199, "min84": 60900, "max84": 77900, "rangeText": "저가 급매 6.1~6.5억 / 무피 6.9~7.3억", "mapiText": "마피 5,000만 ~ 8,000만 (무피 혼재)", "recentTx": "26.12.08 84A 21층 6억 4,300 / 26.12.07 84B 25층 6억 1,900", "note": "전세 58건, 월세 19건 / 84㎡ 단일 구성"}, {"name": "e편한세상 일산 메이포레 1단지", "type": "분양권 아파트", "cat": "분양권", "loc": "풍동 822 일원", "units": 321, "moveIn": "2027.03", "listings": 73, "min84": 75000, "max84": 85000, "rangeText": "일반분양 7.5~8.5억 (조합원 74㎡ 5.1~6.8억 혼재)", "mapiText": "조합원 일부 마피·계약금포기 / 일반 무피(7.95~8.1억)", "recentTx": "26.05.04 84A 2층 6억 1,439 (최근 3개월 0건)", "note": "74㎡ 조합원 매물이 114A㎡로 혼재 등록됨"}, {"name": "e편한세상 일산 메이포레 2단지", "type": "분양권 아파트", "cat": "분양권", "loc": "풍동 870 일대", "units": 564, "moveIn": "2027.03", "listings": 96, "min84": 61414, "max84": 85000, "rangeText": "조합원 6.1~7.0억 / 일반 7.5~8.5억", "mapiText": "조합원 급매·무피 위주 (59㎡ 4.42억~, 74㎡ 4.78억~)", "recentTx": "매매 실거래 0건", "note": "59·74·84㎡ 구성 (564세대 중 84㎡ 288세대)"}, {"name": "e편한세상 일산 메이포레 3단지", "type": "분양권 아파트", "cat": "분양권", "loc": "풍동 852 일원", "units": 457, "moveIn": "2027.03", "listings": 82, "min84": 55238, "max84": 83300, "rangeText": "조합원 5.5~6.8억 / 일반 7.3~8.3억", "mapiText": "조합원 급매·무피 위주 (59㎡ 4.45억~, 74㎡ 5.37억~)", "recentTx": "26.12.04 74A 20층 5억 5,938 / 26.07.28 84A 6억 4,114", "note": "메이포레 3개 단지 중 실거래 가장 활발"}, {"name": "더샵 일산퍼스트월드 1단지", "type": "입주 아파트 (구 데이엔뷰)", "cat": "입주아파트", "loc": "풍동 고풍로 161", "units": 866, "moveIn": "2025.09", "listings": 31, "min84": 79000, "max84": 84000, "rangeText": "84㎡ 7.9~8.4억 (64㎡ 6.3~7.3억, 74㎡ 7.2~7.8억)", "mapiText": "마피 없음 (입주 완료)", "recentTx": "26.10.09 84㎡ 6층 7억 8,500 / 26.12.10 64A 5억 8,000", "note": "전용 64~65㎡ 비중이 높은 대단지"}, {"name": "더샵 일산퍼스트월드 2단지", "type": "입주 아파트 (구 데이엔뷰)", "cat": "입주아파트", "loc": "풍동 고풍로 109", "units": 737, "moveIn": "2025.07", "listings": 37, "min84": 79000, "max84": 83000, "rangeText": "84㎡ 7.9~8.3억 (64㎡ 6.1~7.0억, 74㎡ 7.3~8.0억)", "mapiText": "마피 없음 (입주 완료)", "recentTx": "26.10.20 84㎡ 10층 7억 9,000 / 26.08.08 64A 6억 4,000", "note": "등기 완료 아파트"}, {"name": "더샵 일산퍼스트월드 3단지", "type": "입주 아파트 (구 데이엔뷰)", "cat": "입주아파트", "loc": "풍동 고풍로 55", "units": 487, "moveIn": "2025.06", "listings": 17, "min84": 87300, "max84": 87600, "rangeText": "84㎡ 8.73~8.76억 (64㎡ 6.72~7.2억, 74㎡ 7.7~8.0억)", "mapiText": "마피 없음 (입주 완료)", "recentTx": "25.10.22 84㎡ 4층 8억 3,500 (최근 3개월 0건)", "note": "백마역 도보권 강점으로 호가 가장 높음"}, {"name": "더샵 일산엘로이 1단지", "type": "주거용 오피스텔 (구 데이엔뷰)", "cat": "오피스텔", "loc": "풍동 풍산로 93", "units": 741, "moveIn": "2025.06", "listings": 45, "min84": 48000, "max84": 90000, "rangeText": "급매 주력 4.8~7.0억대 (펜트하우스 제외)", "mapiText": "마피 3,000만 ~ 2억 내외 (급매 다수)", "recentTx": "25.08.07 84C 31층 7억 7,390 (최근 3개월 0건)", "note": "전용 84㎡ 주력 오피스텔 (펜트 제외)"}, {"name": "더샵 일산엘로이 2단지", "type": "주거용 오피스텔 (구 데이엔뷰)", "cat": "오피스텔", "loc": "풍동 풍산로 107", "units": 494, "moveIn": "2025.06", "listings": 44, "min84": 49500, "max84": 78990, "rangeText": "급매 주력 5.0~7.0억대 (무피 7.22~7.77억)", "mapiText": "마피 1.5억 ~ 2억 (일대 최대 마피)", "recentTx": "매매 실거래 0건", "note": "무피 대비 최대 2억 할인 급매 확인"}, {"name": "더샵 일산엘로이 3단지", "type": "주거용 오피스텔 (구 데이엔뷰)", "cat": "오피스텔", "loc": "풍동 풍산로 123", "units": 741, "moveIn": "2025.06", "listings": 58, "min84": 48000, "max84": 78480, "rangeText": "급매 주력 4.8~6.9억대 (펜트하우스 제외)", "mapiText": "마피 2,000만 ~ 1.5억+ (최저 4.8억대)", "recentTx": "매매 실거래 0건", "note": "1·2·3단지 합계 1,976실 / 매물 147건"}, {"name": "일산 푸르지오 더 센트럴", "type": "입주 아파트 (덕이동 참고)", "cat": "입주아파트", "loc": "덕이동 1672", "units": 400, "moveIn": "2024.08", "listings": 55, "min84": 54000, "max84": 75000, "rangeText": "84㎡ 주력 5.6~6.8억 (70㎡ 4.8~6.5억)", "mapiText": "마피 없음 (입주 3년차)", "recentTx": "26.12.12 84A 32층 5억 9,300 / 26.11.20 84A 5억 9,000", "note": "인근 신축 아파트 하방 가격 비교 기준"}];
+
+const CHECK_ITEMS = [
+  '협약 은행(전북은행)에 전매일 기준 1원 단위 누적 후불이자 조회',
+  '가계약금 수령 전 매수인의 중도금 대출 승계 사전 유선 조회 확인',
+  '가계약금은 중개사 계좌가 아닌 거래 당사자 간 직접 이체 원칙 준수',
+  '계약서 특약에 [협약 은행 중도금 승계 한정 / 3영업일 내 접수] 명시',
+  '후불이자 부담 주체(일할 정산 vs 매수인 전액 승계) 계약서 명기',
+  '마피 차액 지급 시점을 [전매일 명의변경 서류 접수 완료 시]로 고정',
+  '계약일로부터 30일 이내 부동산 실거래 신고(RTMS) 완료',
+  '명의변경 완료 후 양도차손(양도소득세) 예정신고 기한 확인'
+];
+
+let compFilter = 'ALL';
+let cpxCat = 'ALL';
+let activeClause = 'loan';
+let activeSms = 'tier1';
+let state = {};
+
+const CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+function getChosung(str) {
+  let res = '';
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i) - 44032;
+    if (code >= 0 && code <= 11171) res += CHO[Math.floor(code / 588)];
+    else res += str[i];
+  }
+  return res;
+}
+
+function fmtMan(val) {
+  const sign = val < 0 ? '-' : '';
+  const abs = Math.round(Math.abs(val));
+  const eok = Math.floor(abs / 10000);
+  const man = abs % 10000;
+  if (eok > 0 && man > 0) return `${sign}${eok}억 ${man.toLocaleString()}만 원`;
+  if (eok > 0) return `${sign}${eok}억 원`;
+  return `${sign}${man.toLocaleString()}만 원`;
+}
+function fmtShort(val) {
+  const sign = val < 0 ? '-' : '';
+  const abs = Math.round(Math.abs(val));
+  const eok = Math.floor(abs / 10000);
+  const man = abs % 10000;
+  if (eok > 0 && man > 0) return `${sign}${eok}억 ${man.toLocaleString()}만`;
+  if (eok > 0) return `${sign}${eok}억`;
+  return `${sign}${man.toLocaleString()}만`;
+}
+
+function calcEstimatedInterest(origMan, ratePct, transferDateStr, actualNov17Man) {
+  const rate = (ratePct || 0) / 100;
+  const tranche = origMan * 0.10; // 10% per tranche (만원)
+  const target = new Date(transferDateStr + 'T00:00:00');
+  const d6 = new Date('2026-12-17T00:00:00');
+  const dMove = new Date('2027-04-15T00:00:00');
+
+  if (actualNov17Man !== null && !isNaN(actualNov17Man) && actualNov17Man > 0) {
+    const dBase = new Date('2026-11-17T00:00:00');
+    const days1 = Math.max(0, Math.round((d6 - dBase) / 86400000));
+    const days2 = Math.max(0, Math.round((target - d6) / 86400000));
+    const daysAfter = Math.max(0, Math.round((dMove - target) / 86400000));
+    const add1 = (tranche * 5) * rate * (days1 / 365);
+    const add2 = (tranche * 6) * rate * (days2 / 365);
+    const remain = (tranche * 6) * rate * (daysAfter / 365);
+    return { acc: Math.round(actualNov17Man + add1 + add2), remain: Math.round(remain) };
+  }
+
+  const dates = ['2024-10-17','2025-03-17','2025-08-17','2026-01-17','2026-07-17','2026-12-17'];
+  let acc = 0, totMove = 0;
+  dates.forEach(ds => {
+    const d = new Date(ds + 'T00:00:00');
+    const daysT = Math.max(0, Math.round((target - d) / 86400000));
+    const daysM = Math.max(0, Math.round((dMove - d) / 86400000));
+    acc += tranche * rate * (daysT / 365);
+    totMove += tranche * rate * (daysM / 365);
+  });
+  return { acc: Math.round(acc), remain: Math.round(Math.max(0, totMove - acc)) };
+}
+
+function applyPreset(type, btn) {
+  document.querySelectorAll('#tab-calc .card:first-child .pill').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.getElementById('inType').value = type;
+  if (type === '84B') {
+    document.getElementById('inOrig').value = 71900;
+    document.getElementById('inOpt').value = 0;
+    setSalePrice(62400);
+  } else {
+    document.getElementById('inOrig').value = 72900;
+    document.getElementById('inOpt').value = 1000;
+    setSalePrice(63900);
+  }
+}
+
+function setSalePrice(val) {
+  document.getElementById('inSaleSlider').value = val;
+  document.getElementById('inSaleNum').value = val;
+  recalc();
+}
+function syncPrice(src) {
+  const s = document.getElementById('inSaleSlider');
+  const n = document.getElementById('inSaleNum');
+  if (src === 'slider') n.value = s.value;
+  else s.value = Math.min(75000, Math.max(58000, Number(n.value) || 62400));
+  recalc();
+}
+
+function recalc() {
+  const type = document.getElementById('inType').value;
+  const unit = document.getElementById('inUnit').value.trim() || '해당 동·호수';
+  const orig = Number(document.getElementById('inOrig').value) || 71900;
+  const opt = Number(document.getElementById('inOpt').value) || 0;
+  const dpRate = Number(document.getElementById('inDpRate').value) || 0.05;
+  const transferDate = document.getElementById('inTransferDate').value;
+  const sale = Number(document.getElementById('inSaleNum').value) || 62400;
+  const intMode = document.getElementById('inIntMode').value;
+  const rate = Number(document.getElementById('inRate').value) || 0;
+  const actualIntRaw = document.getElementById('inActualInt').value;
+  const actualInt = actualIntRaw === '' ? null : Number(actualIntRaw);
+
+  const totalSupply = orig + opt;
+  const prem = sale - totalSupply; // negative = mapi
+  const dpPaid = Math.round(orig * dpRate + opt * 0.10);
+  const feeRate = sale >= 60000 ? 0.004 : 0.004; // 6억~9억 미만 0.4% (2억~9억 미만 0.4%)
+  const feeVat = Math.round(sale * feeRate * 1.1);
+
+  const intCalc = calcEstimatedInterest(orig, rate, transferDate, actualInt);
+  const sellerInt = (intMode === 'prorate') ? intCalc.acc : 0;
+
+  // Net cash flow at transfer (positive = seller receives, negative = seller pays buyer)
+  const netTransferExInt = dpPaid + prem;
+  const netTransferWithInt = netTransferExInt - sellerInt;
+  // Cash seller must prepare at transfer (including brokerage fee)
+  const sellerPayBuyer = Math.max(0, -netTransferWithInt);
+  const sellerReceive = Math.max(0, netTransferWithInt);
+  const totalCashNeeded = sellerPayBuyer + feeVat;
+  const totalLoss = (-prem) + sellerInt + feeVat;
+
+  // Comparison across modes
+  const cashProrate = Math.max(0, -(dpPaid + prem - intCalc.acc)) + feeVat;
+  const cashBuyer = Math.max(0, -(dpPaid + prem)) + feeVat;
+
+  const sameOrLower = COMP_LISTINGS.filter(x => x.price <= sale);
+  const sameTypeLower = sameOrLower.filter(x => x.type === type);
+
+  state = {
+    type, unit, orig, opt, totalSupply, dpRate, dpPaid, transferDate, sale, prem,
+    intMode, rate, intCalc, sellerInt, feeVat, netTransferExInt, netTransferWithInt,
+    sellerPayBuyer, sellerReceive, totalCashNeeded, totalLoss, sameOrLower, sameTypeLower
+  };
+
+  // Top strip
+  const mapiLabel = prem < 0 ? `마피 ${Math.abs(prem).toLocaleString()}만` : (prem > 0 ? `프리미엄 +${prem.toLocaleString()}만` : '무피');
+  document.getElementById('topPrice').textContent = `${fmtShort(sale)}`;
+  document.getElementById('topCash').textContent = sellerPayBuyer > 0 ? `${fmtShort(totalCashNeeded)}` : `수령 ${fmtShort(sellerReceive - feeVat)}`;
+  document.getElementById('topComp').textContent = `${sameOrLower.length}건 (${type} ${sameTypeLower.length}건)`;
+
+  document.getElementById('lblSalePrice').textContent = fmtMan(sale);
+  const lblMapi = document.getElementById('lblMapi');
+  lblMapi.textContent = mapiLabel;
+  lblMapi.className = 'mapi-tag ' + (prem < 0 ? 'mapi-neg' : 'mapi-pos');
+
+  // Diagnosis
+  const diagBox = document.getElementById('diagBox');
+  const diagHead = document.getElementById('diagHead');
+  const diagBody = document.getElementById('diagBody');
+  if (sale <= 62500) {
+    diagBox.className = 'diag-box ok';
+    diagHead.textContent = '빠른 계약 가능 구간 (최상단 급매 포지션)';
+    diagBody.textContent = `동가 이하 경쟁 매물이 ${sameOrLower.length}건(${type} ${sameTypeLower.length}건)으로 적습니다. 최근 84B 고층 실거래(6.19~6.25억)와 맞닿아 있어 1월 전매 일정 내 성사 가능성이 높습니다.`;
+  } else if (sale <= 63200) {
+    diagBox.className = 'diag-box warn';
+    diagHead.textContent = '협상 여지 확보용 1차 호가 구간';
+    diagBody.textContent = `동가 이하 경쟁 매물이 ${sameOrLower.length}건(${type} ${sameTypeLower.length}건) 존재합니다. 문의 유입은 가능하나 6.19~6.25억 선으로 조정 제안을 받을 가능성이 높으므로 적극 협의 문구를 병기하세요.`;
+  } else {
+    diagBox.className = 'diag-box danger';
+    diagHead.textContent = '단기 체결 지연 위험 구간';
+    diagBody.textContent = `동가 이하에 ${sameOrLower.length}건의 경쟁 매물이 쌓여 있으며, 6.39억 선에서는 84A 고층(풀옵션 포함)과 정면 충돌합니다. 1월 전매 마감 전 처분이 목표라면 호가 하향이나 조건 조율이 필요합니다.`;
+  }
+
+  // Settlement table
+  const rows = [
+    ['기납부 금액 (계약금·옵션계약금)', fmtMan(dpPaid), `분양가 ${Math.round(dpRate*100)}%`],
+    ['프리미엄 / 마피', fmtMan(prem), `분양가+옵션 ${fmtShort(totalSupply)} 대비`],
+    [netTransferExInt < 0 ? '마피 차액 (매수인 지급)' : '매수인 수령 정산액', fmtMan(Math.abs(netTransferExInt)), netTransferExInt < 0 ? '명의변경 당일 매수인 지급' : '명의변경 당일 수령'],
+    ['매도인 부담 후불이자', fmtMan(sellerInt), intMode === 'prorate' ? `${transferDate} 누적 (${actualInt ? '계좌기반' : '추정'})` : (intMode === 'buyer' ? '매수인 전액 승계' : '무이자 조건')],
+    ['중개보수 상한 (0.4%·VAT포함)', fmtMan(feeVat), '공인중개사 지급 (협의 가능)'],
+  ];
+  let html = rows.map(r => `<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+  if (sellerPayBuyer > 0) {
+    html += `<tr class="hl-row"><td>▶ 매수인(·은행) 지급 소계</td><td class="num">${fmtMan(sellerPayBuyer)}</td><td>복비 제외 정산금</td></tr>`;
+    html += `<tr class="tot-row"><td>전매 시 총 필요 현금 (복비 포함)</td><td class="num">${fmtMan(totalCashNeeded)}</td><td>전매일 준비 현금</td></tr>`;
+  } else {
+    html += `<tr class="tot-row"><td>전매 시 순수령 예상액 (복비 제외)</td><td class="num">${fmtMan(sellerReceive - feeVat)}</td><td>복비 차감 후</td></tr>`;
+  }
+  html += `<tr><td>기납부금 포함 총 실질 손실(손익)</td><td class="num">${prem - sellerInt - feeVat < 0 ? '-' : '+'}${fmtMan(Math.abs(prem - sellerInt - feeVat))}</td><td>양도세 신고 참고</td></tr>`;
+  document.getElementById('settleTbody').innerHTML = html;
+
+  // Compare bars
+  const maxB = Math.max(cashProrate, cashBuyer, 1000);
+  const bars = [
+    { lbl: `이자 일할 정산 (${transferDate})`, val: cashProrate, color: '#dc2626' },
+    { lbl: '후불이자 매수인 전액 승계', val: cashBuyer, color: '#2563eb' },
+  ];
+  document.getElementById('compareBars').innerHTML = bars.map(b => `
+    <div class="bar-row">
+      <div class="bar-meta"><span>${b.lbl}</span><strong>${fmtMan(b.val)}</strong></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.round(b.val/maxB*100))}%; background:${b.color};"></div></div>
+    </div>
+  `).join('') + `<div class="hint">일할 정산 vs 매수인 전액 승계 차이: 약 <strong>${fmtMan(intCalc.acc)}</strong> (입주까지 잔여 매수인 구간 이자 추정: 약 ${fmtMan(intCalc.remain)})</div>`;
+
+  renderComp();
+  renderTx();
+  renderComplexes();
+  renderClause();
+  renderSms();
+}
+
+function setCompFilter(f, btn) {
+  compFilter = f;
+  btn.parentElement.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderComp();
+}
+
+function renderComp() {
+  const list = COMP_LISTINGS.filter(x => compFilter === 'ALL' || x.type === compFilter).slice().sort((a,b) => a.price - b.price);
+  const cheaper = list.filter(x => x.price <= state.sale).length;
+  document.getElementById('compSummary').innerHTML = `선택 필터(${compFilter}) 기준 6.39억 이하 ${list.length}건 중, 내 희망가(${fmtShort(state.sale)}) 이하 매물은 <strong>${cheaper}건</strong>입니다.`;
+
+  let html = '';
+  let inserted = false;
+  list.forEach(item => {
+    if (!inserted && state.sale <= item.price) {
+      html += myMarkerHtml();
+      inserted = true;
+    }
+    const badgeCls = item.type === '84B' ? 'b-84b' : 'b-84a';
+    html += `
+      <div class="comp-row">
+        <div>
+          <span class="badge ${badgeCls}">${item.type}</span>
+          <strong>${item.dong} ${item.floor}</strong>
+          <div class="hint" style="margin-top:1px;">${item.dir} · ${item.date}${item.note !== '-' ? ' · ' + item.note : ''}</div>
+        </div>
+        <div style="text-align:right; font-weight:800; white-space:nowrap;">${fmtShort(item.price)}</div>
+      </div>`;
+  });
+  if (!inserted) html += myMarkerHtml();
+  document.getElementById('compList').innerHTML = html;
+}
+function myMarkerHtml() {
+  const mText = state.prem < 0 ? `마피 ${Math.abs(state.prem).toLocaleString()}만` : '무피/플피';
+  return `<div class="comp-row my-marker"><div>★ 내 매물 (${state.type} · ${state.unit})<div style="font-size:11px; font-weight:600;">${mText}</div></div><div>${fmtShort(state.sale)}</div></div>`;
+}
+
+function renderTx() {
+  // SVG trend chart
+  const w = 440, h = 165, padL = 42, padR = 14, padT = 18, padB = 26;
+  const prices = RECENT_TX.map(t => t.price).concat([state.sale]);
+  const minP = Math.floor((Math.min(...prices) - 1000) / 1000) * 1000;
+  const maxP = Math.ceil((Math.max(...prices) + 1000) / 1000) * 1000;
+  const xStep = (w - padL - padR) / Math.max(1, RECENT_TX.length - 1);
+  const yOf = p => padT + (maxP - p) / Math.max(1, (maxP - minP)) * (h - padT - padB);
+
+  let pts = [];
+  let dots = '';
+  let xLbls = '';
+  RECENT_TX.forEach((t, i) => {
+    const x = padL + i * xStep;
+    const y = yOf(t.price);
+    pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+    const col = t.type === '84B' ? '#2563eb' : '#7c3aed';
+    dots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${col}" stroke="#fff" stroke-width="1.5"></circle>`;
+    if (i % 2 === 0 || i === RECENT_TX.length - 1) {
+      xLbls += `<text x="${x.toFixed(1)}" y="${h-8}" text-anchor="middle" font-size="9.5" fill="#6b7280">${t.date.slice(5)}</text>`;
+    }
+  });
+  const myY = yOf(state.sale);
+  const yTicks = [minP, Math.round((minP+maxP)/2), maxP].map(v => {
+    const yy = yOf(v);
+    return `<line x1="${padL}" y1="${yy}" x2="${w-padR}" y2="${yy}" stroke="#e5e7eb" stroke-dasharray="2,2" />
+            <text x="${padL-5}" y="${yy+3}" text-anchor="end" font-size="9.5" fill="#6b7280">${(v/10000).toFixed(2)}억</text>`;
+  }).join('');
+
+  document.getElementById('txChartWrap').innerHTML = `
+    <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:auto; display:block;">
+      ${yTicks}
+      <polyline fill="none" stroke="#94a3b8" stroke-width="2" points="${pts.join(' ')}" />
+      <line x1="${padL}" y1="${myY.toFixed(1)}" x2="${w-padR}" y2="${myY.toFixed(1)}" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="5,3" />
+      <text x="${w-padR}" y="${Math.max(12, myY-5).toFixed(1)}" text-anchor="end" font-size="10" font-weight="700" fill="#dc2626">내 희망가 ${fmtShort(state.sale)}</text>
+      ${dots}
+      ${xLbls}
+    </svg>`;
+
+  document.getElementById('txTbody').innerHTML = RECENT_TX.slice().reverse().map(t => `
+    <tr>
+      <td>${t.date}</td>
+      <td><span class="badge ${t.type==='84B'?'b-84b':'b-84a'}">${t.type}</span>${t.floor}</td>
+      <td>${t.deal}</td>
+      <td class="num"><strong>${fmtShort(t.price)}</strong></td>
+    </tr>`).join('');
+}
+
+function setCpxCat(cat, btn) {
+  cpxCat = cat;
+  btn.parentElement.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderComplexes();
+}
+
+function renderComplexes() {
+  const q = (document.getElementById('cpxSearch').value || '').trim().toLowerCase();
+  const minScale = 45000, maxScale = 90000;
+  const pct = v => Math.max(0, Math.min(100, (v - minScale) / (maxScale - minScale) * 100));
+  const pinPct = pct(state.sale);
+
+  const filtered = COMPLEXES.filter(c => {
+    if (cpxCat !== 'ALL' && c.cat !== cpxCat) return false;
+    if (!q) return true;
+    const nameL = c.name.toLowerCase();
+    const cho = getChosung(c.name);
+    return nameL.includes(q) || cho.includes(q) || c.loc.toLowerCase().includes(q);
+  });
+
+  if (!filtered.length) {
+    document.getElementById('cpxList').innerHTML = '<div class="hint">검색 조건에 맞는 단지가 없습니다.</div>';
+    return;
+  }
+
+  document.getElementById('cpxList').innerHTML = filtered.map((c, idx) => {
+    const diff = state.sale - c.min84;
+    const diffTxt = diff === 0 ? '최저가 동일' : (diff > 0 ? `최저가 대비 +${fmtShort(diff)}` : `최저가 대비 ${fmtShort(diff)}`);
+    const diffCol = diff > 0 ? '#dc2626' : '#059669';
+    const left = pct(c.min84), width = Math.max(3, pct(c.max84) - left);
+    const isBase = c.name.includes('휴먼빌');
+    return `
+      <div class="cpx-card ${isBase ? 'base' : ''}">
+        <div class="cpx-top">
+          <div class="cpx-name">${c.name}</div>
+          <div class="cpx-diff" style="color:${diffCol};">${diffTxt}</div>
+        </div>
+        <div class="cpx-meta"><span class="badge b-cat">${c.cat}</span>${c.loc} · ${c.units.toLocaleString()}세대 · 입주 ${c.moveIn} · 매물 ${c.listings}건</div>
+        <div class="range-track">
+          <div class="range-bar" style="left:${left.toFixed(1)}%; width:${width.toFixed(1)}%;"></div>
+          <div class="range-pin" style="left:${pinPct.toFixed(1)}%;" title="내 희망가"></div>
+        </div>
+        <div class="range-lbls">
+          <span>최저 ${fmtShort(c.min84)}</span>
+          <span>최고 ${fmtShort(c.max84)}</span>
+        </div>
+        <div class="hint" style="margin-top:5px;">• 마피/무피: ${c.mapiText}<br>• 최근 실거래: ${c.recentTx}</div>
+      </div>`;
+  }).join('');
+}
+
+function renderChecks() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('hv_checks_v1') || '{}'); } catch(e) {}
+  document.getElementById('checkList').innerHTML = CHECK_ITEMS.map((txt, i) => {
+    const checked = !!saved[i];
+    return `<label class="chk-item ${checked ? 'done' : ''}">
+      <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCheck(${i}, this.checked)" />
+      <span>${txt}</span>
+    </label>`;
+  }).join('');
+}
+function toggleCheck(idx, val) {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('hv_checks_v1') || '{}'); } catch(e) {}
+  saved[idx] = val;
+  try { localStorage.setItem('hv_checks_v1', JSON.stringify(saved)); } catch(e) {}
+  renderChecks();
+}
+function resetChecks() {
+  try { localStorage.removeItem('hv_checks_v1'); } catch(e) {}
+  renderChecks();
+  showToast('체크리스트를 초기화했습니다');
+}
+
+function setClause(key, btn) {
+  activeClause = key;
+  btn.parentElement.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderClause();
+}
+function renderClause() {
+  let txt = '';
+  if (activeClause === 'loan') {
+    txt = `[중도금 대출 승계 안전 특약]\n1. 본 계약은 시행사 지정 협약 은행(전북은행)의 중도금 대출 승계를 조건으로 하며, 매수인은 계약 체결 후 영업일 기준 3일 이내에 해당 은행에 대출 승계 심사를 접수하여야 한다. (추후 입주 시점의 잔금대출 불가 사유는 본 특약에 해당하지 않는다.)\n2. 매수인의 서류 미비·접수 지연 등 매수인 귀책사유 없이 은행의 공식 심사 결과 중도금 대출 승계가 불가한 것으로 확정된 경우에 한하여 본 계약을 무효로 하고, 매도인은 수령한 계약금을 위약금 없이 반환한다.\n3. 제1항의 기한 내 매수인이 승계 심사를 접수하지 않거나 단순 변심으로 계약을 파기하는 경우, 계약금은 매도인에게 귀속된다.`;
+  } else if (activeClause === 'interest') {
+    if (state.intMode === 'buyer') {
+      txt = `[중도금 후불이자 승계 특약]\n중도금 대출 후불이자는 기발생분을 포함하여 입주 시 정산되는 전액을 매수인이 승계·부담하는 조건으로 본 매매가(${fmtMan(state.sale)})를 합의한다.`;
+    } else if (state.intMode === 'free') {
+      txt = `[중도금 무이자 특약]\n본 분양권은 공급계약서상 중도금 무이자 적용 세대이며, 전매 이후 발생하는 추가 비용·연체이자 등은 매수인이 부담한다.`;
+    } else {
+      txt = `[중도금 후불이자 일할 정산 특약]\n중도금 대출 후불이자는 시행사 명의변경일(${state.transferDate}) 전일까지 발생한 누적 이자(협약 은행 공식 조회 내역 기준, 추정 약 ${fmtMan(state.sellerInt)})는 매도인이 정산하고, 명의변경일 당일부터 발생하는 이자는 매수인이 부담한다.`;
+    }
+  } else {
+    txt = `[마피 차액 정산 지급 특약]\n매도인이 매수인에게 정산할 마피 차액(${fmtMan(Math.abs(state.netTransferExInt))}) 및 합의된 이자 정산금은 계약 체결 시 미리 지급하지 아니하며, 명의변경 예정일(${state.transferDate})에 협약 은행의 중도금 대출 승계 및 시행사 명의변경 서류 접수가 완료되는 시점에 정산 지급한다.`;
+  }
+  document.getElementById('clauseBox').textContent = txt;
+}
+
+function setSms(key, btn) {
+  activeSms = key;
+  btn.parentElement.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderSms();
+}
+function renderSms() {
+  const mText = state.prem < 0 ? `마피 ${Math.abs(state.prem).toLocaleString()}만 원` : (state.prem === 0 ? '무피' : `프리미엄 ${state.prem.toLocaleString()}만 원`);
+  const optText = state.opt > 0 ? `유상옵션 ${state.opt.toLocaleString()}만 원` : '발코니 확장 무상 / 유상옵션 없음';
+  let txt = '';
+  if (activeSms === 'tier1') {
+    txt = `안녕하세요, 휴먼빌 일산 클래스원 분양권 매도자입니다.\n빠른 전매 진행을 원해 급매 조건으로 접수드립니다.\n\n- 타입 / 위치: ${state.type} / ${state.unit}\n- 분양가: ${fmtMan(state.orig)} (${optText})\n- 희망 매도가: ${fmtMan(state.sale)} (${mText})\n- 특이사항: ${state.transferDate} 확정 전매 일정 맞춰 즉시 계약 가능하며, 빠른 계약 조건 시 협의 가능합니다.\n\n네이버 부동산 광고 등록 가능 여부 및 현재 매수 대기 손님 분위기 회신 부탁드립니다.`;
+  } else if (activeSms === 'tier2') {
+    txt = `안녕하세요, 휴먼빌 일산 클래스원 분양권 매도자입니다.\n${state.type}(${state.unit}) 매물을 ${fmtMan(state.sale)}(${mText}, ${optText}) 조건으로 진행 중입니다.\n${state.transferDate} 명의변경 일정에 맞춰 즉시 계약 가능하니, 보유 중인 매수 손님 브리핑 및 공동중개용으로 접수 부탁드립니다.`;
+  } else {
+    txt = `안녕하세요, 휴먼빌 일산 클래스원 ${state.type}(${state.unit}) 매도자입니다.\n말씀 주신 조건(${fmtMan(state.sale)}, ${state.transferDate} 전매)으로 진행 시 아래 사항을 명확히 하여 안전하게 계약하고 싶습니다.\n\n1. 가계약금은 중개사 계좌가 아닌 거래 당사자 간 직접 이체(또는 사전 조회 후 바로 본계약 진행)\n2. 대출 불가 무효 특약은 협약 은행 중도금 대출 승계로 한정하고, 계약 후 3영업일 내 심사 접수 조건 명시\n3. 후불이자 부담 주체(${state.intMode === 'buyer' ? '매수인 전액 승계' : '전매일 기준 일할 정산'})를 계약서에 명시\n\n매수인께 확인 후 회신 부탁드립니다.`;
+  }
+  document.getElementById('smsBox').textContent = txt;
+}
+
+function copyText(elId) {
+  const text = document.getElementById(elId).textContent;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast('클립보드에 복사되었습니다')).catch(() => fallbackCopy(text));
+  } else fallbackCopy(text);
+}
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); showToast('클립보드에 복사되었습니다'); } catch(e) {}
+  document.body.removeChild(ta);
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelector('main').scrollTop = 0;
+}
+
+renderChecks();
+recalc();
+</script>
+</body>
+</html>
