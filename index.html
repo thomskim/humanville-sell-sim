@@ -130,6 +130,12 @@
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
     padding: 8px 6px; border-bottom: 1px solid var(--border); font-size: 12.5px;
   }
+  a.comp-row {
+    text-decoration: none; color: inherit; border-radius: 8px;
+    transition: background 0.15s; cursor: pointer;
+  }
+  a.comp-row:hover, a.comp-row:active { background: #f1f5f9; }
+  .ext-lbl { font-size: 10.5px; color: var(--accent); font-weight: 600; margin-top: 2px; }
   .comp-row.my-marker {
     background: #fef3c7; border: 1.5px solid #f59e0b; border-radius: 9px;
     margin: 5px 0; padding: 8px 10px; font-weight: 800; color: #92400e;
@@ -361,7 +367,7 @@
     <section id="tab-comp" class="tab-panel">
       <div class="card">
         <div class="card-title">
-          <span>6억 3,900만 이하 실효 경쟁 매물 (9건)</span>
+          <span>6억 7,000만 이하 실효 경쟁 매물 (33건)</span>
           <div class="pill-group">
             <button class="pill sm active" onclick="setCompFilter('ALL', this)">전체</button>
             <button class="pill sm" onclick="setCompFilter('84B', this)">84B</button>
@@ -466,9 +472,43 @@
 <div id="toast" class="toast">복사되었습니다</div>
 
 <script>
-const COMP_LISTINGS = [{"type": "84B", "dong": "204동", "floor": "7/28층", "tier": "저층", "price": 61500, "dir": "남서향", "date": "26.12.18", "note": "84B 최저가·무옵션·조정가"}, {"type": "84A", "dong": "203동", "floor": "중/34층", "tier": "중층", "price": 62900, "dir": "남향", "date": "26.11.27", "note": "84A 최저가·장기미갱신(확인필요)"}, {"type": "84A", "dong": "201동", "floor": "2/30층", "tier": "저층", "price": 63000, "dir": "남서향", "date": "26.12.19", "note": "필로티 2층·에어컨5·냉장고·중문"}, {"type": "84A", "dong": "202동", "floor": "중/34층", "tier": "중층", "price": 63200, "dir": "남동향", "date": "26.12.14", "note": "-"}, {"type": "84B", "dong": "201동", "floor": "8/30층", "tier": "저층", "price": 63600, "dir": "남향", "date": "26.12.18", "note": "가격변동(↓)·조정가능"}, {"type": "84B", "dong": "204동", "floor": "7/28층", "tier": "저층", "price": 63600, "dir": "남서향", "date": "26.12.12", "note": "시스템에어컨 풀옵션"}, {"type": "84A", "dong": "202동", "floor": "21/34층", "tier": "고층", "price": 63900, "dir": "남서향", "date": "26.12.19", "note": "에어컨풀·고층뷰·조정가능"}, {"type": "84B", "dong": "202동", "floor": "22/34층", "tier": "고층", "price": 63900, "dir": "남동향", "date": "26.12.19", "note": "가격변동(↓)·에어컨4·알파룸·빠른명의변경"}, {"type": "84A", "dong": "201동", "floor": "29/30층", "tier": "고층", "price": 63900, "dir": "남동향", "date": "26.12.11", "note": "84A 초고층·에어컨풀·알파룸"}];
+const COMP_LISTINGS = [
+  {"type": "84B", "dong": "204동", "floor": "7/28층", "tier": "저층", "price": 61500, "dir": "남서향", "date": "26.12.18", "note": "84B 최저가·무옵션·조정가", "url": "https://fin.land.naver.com/articles/2669008475"},
+  {"type": "84B", "dong": "202동", "floor": "저/34층", "tier": "저층", "price": 62600, "dir": "남동향", "date": "26.12.21", "note": "202동 최저가·초학세권", "url": "https://fin.land.naver.com/articles/2669273173"},
+  {"type": "84A", "dong": "203동", "floor": "중/34층", "tier": "중층", "price": 62900, "dir": "남향", "date": "26.11.27", "note": "84A 최저가·장기미갱신(확인필요)", "url": "https://fin.land.naver.com/articles/2664485899"},
+  {"type": "84A", "dong": "201동", "floor": "2/30층", "tier": "저층", "price": 63000, "dir": "남서향", "date": "26.12.19", "note": "필로티 2층·에어컨5·냉장고·중문", "url": "https://fin.land.naver.com/articles/2669061362"},
+  {"type": "84A", "dong": "202동", "floor": "중/34층", "tier": "중층", "price": 63200, "dir": "남동향", "date": "26.12.14", "note": "신축 첫입주·동국대병원 근접", "url": "https://fin.land.naver.com/articles/2667735201"},
+  {"type": "84B", "dong": "201동", "floor": "8/30층", "tier": "저층", "price": 63600, "dir": "남향", "date": "26.12.18", "note": "가격변동(↓)·조정가능", "url": "https://fin.land.naver.com/articles/2668020609"},
+  {"type": "84B", "dong": "204동", "floor": "7/28층", "tier": "저층", "price": 63600, "dir": "남서향", "date": "26.12.12", "note": "시스템에어컨 풀옵션", "url": "https://fin.land.naver.com/articles/2667655480"},
+  {"type": "84B", "dong": "202동", "floor": "22/34층", "tier": "고층", "price": 63900, "dir": "남동향", "date": "26.12.19", "note": "가격변동(↓)·에어컨4·알파룸·빠른명의변경", "url": "https://fin.land.naver.com/articles/2668870279"},
+  {"type": "84A", "dong": "202동", "floor": "21/34층", "tier": "고층", "price": 63900, "dir": "남서향", "date": "26.12.19", "note": "에어컨풀·고층뷰·조정가능", "url": "https://fin.land.naver.com/articles/2668836518"},
+  {"type": "84A", "dong": "201동", "floor": "29/30층", "tier": "고층", "price": 63900, "dir": "남동향", "date": "26.12.11", "note": "84A 초고층·에어컨풀·알파룸", "url": "https://fin.land.naver.com/articles/2667349027"},
+  {"type": "84B", "dong": "201동", "floor": "3/30층", "tier": "저층", "price": 64200, "dir": "남향", "date": "26.12.17", "note": "가격변동(↓)·필로티·조정가능", "url": "https://fin.land.naver.com/articles/2668579454"},
+  {"type": "84B", "dong": "202동", "floor": "21/34층", "tier": "고층", "price": 64900, "dir": "남서향", "date": "26.12.18", "note": "가격변동(↓)·에어컨4·조정가능", "url": "https://fin.land.naver.com/articles/2668880954"},
+  {"type": "84A", "dong": "204동", "floor": "28/28층", "tier": "고층", "price": 65000, "dir": "남서향", "date": "26.12.21", "note": "최상층·풀옵션", "url": "https://fin.land.naver.com/articles/2665036157"},
+  {"type": "84A", "dong": "201동", "floor": "3/30층", "tier": "저층", "price": 65000, "dir": "남동향", "date": "26.12.19", "note": "어린이집 위층·시야확보", "url": "https://fin.land.naver.com/articles/2669121190"},
+  {"type": "84B", "dong": "203동", "floor": "26/34층", "tier": "고층", "price": 65000, "dir": "남동향", "date": "26.12.18", "note": "가격변동(↓)·에어컨4·조정가능", "url": "https://fin.land.naver.com/articles/2668874943"},
+  {"type": "84A", "dong": "202동", "floor": "저/34층", "tier": "저층", "price": 65000, "dir": "남동향", "date": "26.12.17", "note": "가격변동(↓)·필로티·확장무료", "url": "https://fin.land.naver.com/articles/2668576842"},
+  {"type": "84B", "dong": "204동", "floor": "23/28층", "tier": "고층", "price": 65010, "dir": "남서향", "date": "26.12.14", "note": "가격변동(↓)·에어컨4·고층뷰", "url": "https://fin.land.naver.com/articles/2667814470"},
+  {"type": "84A", "dong": "203동", "floor": "19/34층", "tier": "중층", "price": 65200, "dir": "남서향", "date": "26.12.21", "note": "가격변동(↓)·에어컨5·알파룸·올확장", "url": "https://fin.land.naver.com/articles/2669196444"},
+  {"type": "84A", "dong": "201동", "floor": "19/30층", "tier": "중층", "price": 65200, "dir": "남서향", "date": "26.12.17", "note": "무옵션·빠른명의변경·승계가능", "url": "https://fin.land.naver.com/articles/2668695186"},
+  {"type": "84A", "dong": "202동", "floor": "고/34층", "tier": "고층", "price": 65900, "dir": "남서향", "date": "26.11.30", "note": "고층뷰·무옵션·장기미갱신(확인필요)", "url": "https://fin.land.naver.com/articles/2664963253"},
+  {"type": "84A", "dong": "203동", "floor": "16/34층", "tier": "중층", "price": 66000, "dir": "남동향", "date": "26.12.03", "note": "4BAY 판상형·옵션포함", "url": "https://fin.land.naver.com/articles/2665535945"},
+  {"type": "84A", "dong": "204동", "floor": "17/28층", "tier": "중층", "price": 66000, "dir": "남동향", "date": "26.12.10", "note": "에어컨5·인덕션·강마루 포함", "url": "https://fin.land.naver.com/articles/2667173518"},
+  {"type": "84B", "dong": "203동", "floor": "중/34층", "tier": "중층", "price": 66000, "dir": "남동향", "date": "26.11.23", "note": "장기미갱신(확인필요)", "url": "https://fin.land.naver.com/articles/2663441814"},
+  {"type": "84B", "dong": "201동", "floor": "13/30층", "tier": "중층", "price": 66300, "dir": "남동향", "date": "26.12.18", "note": "무옵션·조정가·34곳 공동중개", "url": "https://fin.land.naver.com/articles/2668917910"},
+  {"type": "84B", "dong": "202동", "floor": "16/34층", "tier": "중층", "price": 66300, "dir": "남동향", "date": "26.12.11", "note": "가격변동(↓)·에어컨4·조정가", "url": "https://fin.land.naver.com/articles/2667333828"},
+  {"type": "84B", "dong": "204동", "floor": "중/28층", "tier": "중층", "price": 66300, "dir": "남향", "date": "26.12.12", "note": "가격변동(↓)·에어컨풀·조정가", "url": "https://fin.land.naver.com/articles/2667715823"},
+  {"type": "84B", "dong": "202동", "floor": "9/34층", "tier": "저층", "price": 66600, "dir": "남동향", "date": "26.12.14", "note": "집주인 확인매물", "url": "https://fin.land.naver.com/articles/2667735236"},
+  {"type": "84A", "dong": "203동", "floor": "29/34층", "tier": "고층", "price": 66900, "dir": "남동향", "date": "26.12.18", "note": "가격변동(↓)·로얄층·전자계약선호", "url": "https://fin.land.naver.com/articles/2668358745"},
+  {"type": "84B", "dong": "204동", "floor": "24/28층", "tier": "고층", "price": 66900, "dir": "남향", "date": "26.12.14", "note": "가격변동(↓)·확장포함·승계가능", "url": "https://fin.land.naver.com/articles/2667838282"},
+  {"type": "84B", "dong": "201동", "floor": "고/30층", "tier": "고층", "price": 66900, "dir": "남동향", "date": "26.12.19", "note": "에어컨풀·앞동 뷰굿", "url": "https://fin.land.naver.com/articles/2669119337"},
+  {"type": "84B", "dong": "203동", "floor": "고/34층", "tier": "고층", "price": 66900, "dir": "남서향", "date": "26.12.14", "note": "가격변동(↓)·조정가능", "url": "https://fin.land.naver.com/articles/2668023502"},
+  {"type": "84A", "dong": "201동", "floor": "10/30층", "tier": "중층", "price": 67000, "dir": "남동향", "date": "26.12.18", "note": "가격변동(↑)·에어컨4·옵션다량", "url": "https://fin.land.naver.com/articles/2668906575"},
+  {"type": "84A", "dong": "203동", "floor": "3/34층", "tier": "저층", "price": 67000, "dir": "남동향", "date": "26.12.17", "note": "가격변동(↓)·필로티·조정가능", "url": "https://fin.land.naver.com/articles/2668024022"}
+];
 const RECENT_TX = [{"date": "2026-10-14", "type": "84B", "floor": "4층", "price": 60900, "deal": "중개거래"}, {"date": "2026-10-22", "type": "84B", "floor": "14층", "price": 62176, "deal": "중개거래"}, {"date": "2026-11-09", "type": "84B", "floor": "10층", "price": 63300, "deal": "중개거래"}, {"date": "2026-11-09", "type": "84A", "floor": "17층", "price": 65495, "deal": "중개거래"}, {"date": "2026-11-11", "type": "84A", "floor": "33층", "price": 69000, "deal": "직거래"}, {"date": "2026-11-30", "type": "84A", "floor": "15층", "price": 72200, "deal": "직거래"}, {"date": "2026-12-01", "type": "84B", "floor": "24층", "price": 62510, "deal": "중개거래"}, {"date": "2026-12-04", "type": "84A", "floor": "17층", "price": 63200, "deal": "중개거래"}, {"date": "2026-12-04", "type": "84A", "floor": "20층", "price": 63900, "deal": "중개거래"}, {"date": "2026-12-05", "type": "84B", "floor": "11층", "price": 65300, "deal": "직거래"}, {"date": "2026-12-07", "type": "84B", "floor": "25층", "price": 61900, "deal": "중개거래"}, {"date": "2026-12-08", "type": "84A", "floor": "21층", "price": 64300, "deal": "중개거래"}, {"date": "2026-12-16", "type": "84A", "floor": "26층", "price": 64110, "deal": "중개거래"}];
-const COMPLEXES = [{"name": "휴먼빌 일산 클래스원", "type": "분양권 아파트 (기준)", "cat": "분양권", "loc": "식사동 1110", "units": 529, "moveIn": "2027.04", "listings": 189, "min84": 61500, "max84": 77900, "rangeText": "저가 급매 6.15~6.5억 / 무피 6.9~7.3억", "mapiText": "마피 5,000만 ~ 9,500만 (무피 혼재)", "recentTx": "26.12.16 84A 26층 6억 4,110 / 26.12.08 84A 21층 6억 4,300 / 26.12.07 84B 25층 6억 1,900", "note": "전세 56건, 월세 18건 / 84㎡ 단일 구성"}, {"name": "e편한세상 일산 메이포레 1단지", "type": "분양권 아파트", "cat": "분양권", "loc": "풍동 822 일원", "units": 321, "moveIn": "2027.03", "listings": 76, "min84": 51000, "max84": 90000, "rangeText": "조합원 5.1~6.8억 / 일반분양 7.5~9.0억", "mapiText": "조합원 무피·급매 다수 / 일반 무피(7.5억~)", "recentTx": "26.05.04 84A 2층 6억 1,439 (최근 3개월 0건)", "note": "84.52A㎡ 단일면적(입력오기 71.7억 제외)"}, {"name": "e편한세상 일산 메이포레 2단지", "type": "분양권 아파트", "cat": "분양권", "loc": "풍동 870 일대", "units": 564, "moveIn": "2027.03", "listings": 103, "min84": 61414, "max84": 85000, "rangeText": "조합원 6.1~7.0억 / 일반 7.5~8.5억", "mapiText": "조합원 급매·조정가 위주 (10개 단지 중 최다 매물)", "recentTx": "매매 실거래 0건", "note": "59·74·84㎡ 구성 (564세대 중 84㎡ 288세대)"}, {"name": "e편한세상 일산 메이포레 3단지", "type": "분양권 아파트", "cat": "분양권", "loc": "풍동 852 일원", "units": 457, "moveIn": "2027.03", "listings": 81, "min84": 55238, "max84": 83300, "rangeText": "조합원 5.5~6.8억 / 일반 7.3~8.3억", "mapiText": "조합원 급매(6.16억~)·무피(6.54억~) 위주", "recentTx": "26.07.28 84㎡ 8층 6억 4,114 / 26.07.17 84㎡ 31층 6억 4,385", "note": "초급매·가격변동 매물 다수"}, {"name": "더샵 일산퍼스트월드 1단지", "type": "입주 아파트 (구 데이엔뷰)", "cat": "입주아파트", "loc": "풍동 고풍로 161", "units": 866, "moveIn": "2025.09", "listings": 30, "min84": 79000, "max84": 84000, "rangeText": "84㎡ 7.9~8.4억 (84㎡ 매물 희소)", "mapiText": "마피 없음 (입주 완료·실거래가 근접)", "recentTx": "26.10.09 84㎡ 6층 7억 8,500 / 25.11.11 84㎡ 17층 8억 200", "note": "전용 64~65㎡ 비중이 높은 대단지"}, {"name": "더샵 일산퍼스트월드 2단지", "type": "입주 아파트 (구 데이엔뷰)", "cat": "입주아파트", "loc": "풍동 고풍로 109", "units": 737, "moveIn": "2025.07", "listings": 38, "min84": 79000, "max84": 83000, "rangeText": "84㎡ 7.9~8.3억 (최저 호가 실거래가 동일)", "mapiText": "마피 없음 (입주 완료·적극조정)", "recentTx": "26.10.20 84㎡ 10층 7억 9,000 / 26.02.07 84㎡ 23층 8억 1,000", "note": "등기 완료 아파트"}, {"name": "더샵 일산퍼스트월드 3단지", "type": "입주 아파트 (구 데이엔뷰)", "cat": "입주아파트", "loc": "풍동 고풍로 55", "units": 487, "moveIn": "2025.06", "listings": 17, "min84": 87300, "max84": 87600, "rangeText": "84㎡ 8.73~8.76억 (84㎡ 매물 3건)", "mapiText": "마피 없음 (입주 완료)", "recentTx": "25.10.22 84㎡ 4층 8억 3,500 / 25.10.02 84㎡ 9층 8억", "note": "백마역 도보권 강점으로 호가 가장 높음"}, {"name": "더샵 일산엘로이 1단지", "type": "주거용 오피스텔 (구 데이엔뷰)", "cat": "오피스텔", "loc": "풍동 풍산로 93", "units": 741, "moveIn": "2025.06", "listings": 43, "min84": 48000, "max84": 90000, "rangeText": "급매 주력 4.8~7.0억대 (펜트하우스 제외)", "mapiText": "마피 3,000만 ~ 2억 내외 (급매 다수)", "recentTx": "25.08.07 84C 31층 7억 7,390 (최근 3개월 0건)", "note": "전용 84㎡ 주력 오피스텔 (펜트 제외)"}, {"name": "더샵 일산엘로이 2단지", "type": "주거용 오피스텔 (구 데이엔뷰)", "cat": "오피스텔", "loc": "풍동 풍산로 107", "units": 494, "moveIn": "2025.06", "listings": 40, "min84": 49500, "max84": 78990, "rangeText": "급매 주력 4.95~7.0억대 (무피 7.22억~)", "mapiText": "마피 1.5억 ~ 2억 (저층 급매·적극조정)", "recentTx": "매매 실거래 0건", "note": "무피 대비 최대 2억 할인 급매 확인"}, {"name": "더샵 일산엘로이 3단지", "type": "주거용 오피스텔 (구 데이엔뷰)", "cat": "오피스텔", "loc": "풍동 풍산로 123", "units": 741, "moveIn": "2025.06", "listings": 55, "min84": 48500, "max84": 78480, "rangeText": "급매 주력 4.85~6.9억대 (펜트하우스 제외)", "mapiText": "마피 2,000만 ~ 1.5억+ (최저 4.85억대)", "recentTx": "매매 실거래 0건", "note": "1·2·3단지 합계 1,976실 / 매물 138건"}, {"name": "일산 푸르지오 더 센트럴", "type": "입주 아파트 (덕이동 참고)", "cat": "입주아파트", "loc": "덕이동 1672", "units": 400, "moveIn": "2024.08", "listings": 46, "min84": 54000, "max84": 75000, "rangeText": "84㎡ 주력 5.4~6.8억 (최근 1개월 3건 거래)", "mapiText": "마피 없음 (입주 3년차)", "recentTx": "26.12.12 84A 32층 5억 9,300 / 26.11.20 84A 5층 5억 6,000", "note": "인근 신축 아파트 하방 가격 비교 기준"}];
+const COMPLEXES = [{"name": "휴먼빌 일산 클래스원", "type": "분양권 아파트 (기준)", "cat": "분양권", "loc": "식사동 1110", "units": 529, "moveIn": "2027.04", "listings": 190, "min84": 61500, "max84": 77900, "rangeText": "저가 급매 6.15~6.5억 / 무피 6.9~7.3억", "mapiText": "마피 5,000만 ~ 9,500만 (무피 혼재)", "recentTx": "26.12.16 84A 26층 6억 4,110 / 26.12.08 84A 21층 6억 4,300 / 26.12.07 84B 25층 6억 1,900", "note": "전세 56건, 월세 18건 / 84㎡ 단일 구성"}, {"name": "e편한세상 일산 메이포레 1단지", "type": "분양권 아파트", "cat": "분양권", "loc": "풍동 822 일원", "units": 321, "moveIn": "2027.03", "listings": 76, "min84": 51000, "max84": 90000, "rangeText": "조합원 5.1~6.8억 / 일반분양 7.5~9.0억", "mapiText": "조합원 무피·급매 다수 / 일반 무피(7.5억~)", "recentTx": "26.05.04 84A 2층 6억 1,439 (최근 3개월 0건)", "note": "84.52A㎡ 단일면적(입력오기 71.7억 제외)"}, {"name": "e편한세상 일산 메이포레 2단지", "type": "분양권 아파트", "cat": "분양권", "loc": "풍동 870 일대", "units": 564, "moveIn": "2027.03", "listings": 103, "min84": 61414, "max84": 85000, "rangeText": "조합원 6.1~7.0억 / 일반 7.5~8.5억", "mapiText": "조합원 급매·조정가 위주 (10개 단지 중 최다 매물)", "recentTx": "매매 실거래 0건", "note": "59·74·84㎡ 구성 (564세대 중 84㎡ 288세대)"}, {"name": "e편한세상 일산 메이포레 3단지", "type": "분양권 아파트", "cat": "분양권", "loc": "풍동 852 일원", "units": 457, "moveIn": "2027.03", "listings": 81, "min84": 55238, "max84": 83300, "rangeText": "조합원 5.5~6.8억 / 일반 7.3~8.3억", "mapiText": "조합원 급매(6.16억~)·무피(6.54억~) 위주", "recentTx": "26.07.28 84㎡ 8층 6억 4,114 / 26.07.17 84㎡ 31층 6억 4,385", "note": "초급매·가격변동 매물 다수"}, {"name": "더샵 일산퍼스트월드 1단지", "type": "입주 아파트 (구 데이엔뷰)", "cat": "입주아파트", "loc": "풍동 고풍로 161", "units": 866, "moveIn": "2025.09", "listings": 30, "min84": 79000, "max84": 84000, "rangeText": "84㎡ 7.9~8.4억 (84㎡ 매물 희소)", "mapiText": "마피 없음 (입주 완료·실거래가 근접)", "recentTx": "26.10.09 84㎡ 6층 7억 8,500 / 25.11.11 84㎡ 17층 8억 200", "note": "전용 64~65㎡ 비중이 높은 대단지"}, {"name": "더샵 일산퍼스트월드 2단지", "type": "입주 아파트 (구 데이엔뷰)", "cat": "입주아파트", "loc": "풍동 고풍로 109", "units": 737, "moveIn": "2025.07", "listings": 38, "min84": 79000, "max84": 83000, "rangeText": "84㎡ 7.9~8.3억 (최저 호가 실거래가 동일)", "mapiText": "마피 없음 (입주 완료·적극조정)", "recentTx": "26.10.20 84㎡ 10층 7억 9,000 / 26.02.07 84㎡ 23층 8억 1,000", "note": "등기 완료 아파트"}, {"name": "더샵 일산퍼스트월드 3단지", "type": "입주 아파트 (구 데이엔뷰)", "cat": "입주아파트", "loc": "풍동 고풍로 55", "units": 487, "moveIn": "2025.06", "listings": 17, "min84": 87300, "max84": 87600, "rangeText": "84㎡ 8.73~8.76억 (84㎡ 매물 3건)", "mapiText": "마피 없음 (입주 완료)", "recentTx": "25.10.22 84㎡ 4층 8억 3,500 / 25.10.02 84㎡ 9층 8억", "note": "백마역 도보권 강점으로 호가 가장 높음"}, {"name": "더샵 일산엘로이 1단지", "type": "주거용 오피스텔 (구 데이엔뷰)", "cat": "오피스텔", "loc": "풍동 풍산로 93", "units": 741, "moveIn": "2025.06", "listings": 43, "min84": 48000, "max84": 90000, "rangeText": "급매 주력 4.8~7.0억대 (펜트하우스 제외)", "mapiText": "마피 3,000만 ~ 2억 내외 (급매 다수)", "recentTx": "25.08.07 84C 31층 7억 7,390 (최근 3개월 0건)", "note": "전용 84㎡ 주력 오피스텔 (펜트 제외)"}, {"name": "더샵 일산엘로이 2단지", "type": "주거용 오피스텔 (구 데이엔뷰)", "cat": "오피스텔", "loc": "풍동 풍산로 107", "units": 494, "moveIn": "2025.06", "listings": 40, "min84": 49500, "max84": 78990, "rangeText": "급매 주력 4.95~7.0억대 (무피 7.22억~)", "mapiText": "마피 1.5억 ~ 2억 (저층 급매·적극조정)", "recentTx": "매매 실거래 0건", "note": "무피 대비 최대 2억 할인 급매 확인"}, {"name": "더샵 일산엘로이 3단지", "type": "주거용 오피스텔 (구 데이엔뷰)", "cat": "오피스텔", "loc": "풍동 풍산로 123", "units": 741, "moveIn": "2025.06", "listings": 55, "min84": 48500, "max84": 78480, "rangeText": "급매 주력 4.85~6.9억대 (펜트하우스 제외)", "mapiText": "마피 2,000만 ~ 1.5억+ (최저 4.85억대)", "recentTx": "매매 실거래 0건", "note": "1·2·3단지 합계 1,976실 / 매물 138건"}, {"name": "일산 푸르지오 더 센트럴", "type": "입주 아파트 (덕이동 참고)", "cat": "입주아파트", "loc": "덕이동 1672", "units": 400, "moveIn": "2024.08", "listings": 46, "min84": 54000, "max84": 75000, "rangeText": "84㎡ 주력 5.4~6.8억 (최근 1개월 3건 거래)", "mapiText": "마피 없음 (입주 3년차)", "recentTx": "26.12.12 84A 32층 5억 9,300 / 26.11.20 84A 5층 5억 6,000", "note": "인근 신축 아파트 하방 가격 비교 기준"}];
 
 const CHECK_ITEMS = [
   '협약 은행(전북은행)에 전매일 기준 1원 단위 누적 후불이자 조회',
@@ -696,7 +736,7 @@ function setCompFilter(f, btn) {
 function renderComp() {
   const list = COMP_LISTINGS.filter(x => compFilter === 'ALL' || x.type === compFilter).slice().sort((a,b) => a.price - b.price);
   const cheaper = list.filter(x => x.price <= state.sale).length;
-  document.getElementById('compSummary').innerHTML = `선택 필터(${compFilter}) 기준 6.39억 이하 실효 매물 ${list.length}건 중, 내 희망가(${fmtShort(state.sale)}) 이하 매물은 <strong>${cheaper}건</strong>입니다. (기계약 미삭제 추정 1건 제외)`;
+  document.getElementById('compSummary').innerHTML = `선택 필터(${compFilter}) 기준 6.7억 이하 실효 매물 ${list.length}건 중, 내 희망가(${fmtShort(state.sale)}) 이하 매물은 <strong>${cheaper}건</strong>입니다. (기계약 미삭제 추정 1건 제외 · 매물 클릭 시 네이버 부동산 이동)`;
 
   let html = '';
   let inserted = false;
@@ -706,15 +746,19 @@ function renderComp() {
       inserted = true;
     }
     const badgeCls = item.type === '84B' ? 'b-84b' : 'b-84a';
+    const href = item.url || 'https://fin.land.naver.com/complexes/177757';
     html += `
-      <div class="comp-row">
+      <a class="comp-row" href="${href}" target="_blank" rel="noopener noreferrer">
         <div>
           <span class="badge ${badgeCls}">${item.type}</span>
           <strong>${item.dong} ${item.floor}</strong>
           <div class="hint" style="margin-top:1px;">${item.dir} · ${item.date}${item.note !== '-' ? ' · ' + item.note : ''}</div>
         </div>
-        <div style="text-align:right; font-weight:800; white-space:nowrap;">${fmtShort(item.price)}</div>
-      </div>`;
+        <div style="text-align:right; font-weight:800; white-space:nowrap;">
+          <div>${fmtShort(item.price)}</div>
+          <div class="ext-lbl">네이버 보기 ↗</div>
+        </div>
+      </a>`;
   });
   if (!inserted) html += myMarkerHtml();
   document.getElementById('compList').innerHTML = html;
